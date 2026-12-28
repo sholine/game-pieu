@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Pieu !</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#3a1d3f;--fond2:#4d2a53;--ink:#fff4e2;--doux:#dcc3d6;--planche:#e9c48f;--bord:#c99a5f;--trou:#a87443;--accent:#ff8a5c;--nuit:#241127}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:600 16px/1.4 Nunito,system-ui,sans-serif;overscroll-behavior:none}
+h1,h2,.gros{font-family:"Lilita One",Nunito,sans-serif;font-weight:400;line-height:1.05;margin:0}
+h1{font-size:52px}h2{font-size:26px}p{margin:0}
+button,input{font:inherit;color:inherit}
+button{min-height:46px;border:0;border-radius:14px;padding:10px 18px;background:var(--fond2);cursor:pointer;touch-action:manipulation}
+button.fort{background:var(--accent);color:var(--nuit);font-weight:800;box-shadow:0 4px 0 #c25a33}
+button:disabled{opacity:.5}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+input{width:100%;min-height:48px;border-radius:14px;border:2px solid #7a5180;background:var(--nuit);padding:8px 14px}
+label{display:block;margin-bottom:6px}
+[hidden]{display:none!important}
+.col{max-width:460px;margin:0 auto;padding:18px 16px 28px;display:grid;gap:16px}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.doux{color:var(--doux);font-size:15px}
+#plateau{display:block;width:100%;height:100%;touch-action:manipulation}
+#jeu{height:100%;max-width:620px;margin:0 auto;display:flex;flex-direction:column;padding:6px 8px 8px;gap:6px}
+#jeu .cadre{flex:1 1 0;min-height:230px}
+#joueurs{display:grid;gap:5px;grid-auto-flow:column;grid-template-rows:auto auto}
+#joueurs>div{display:flex;align-items:center;gap:6px;background:var(--fond2);border-radius:10px;padding:4px 8px;font-size:14px;border:2px solid transparent}
+#joueurs>.actif{border-color:var(--accent);background:var(--nuit)}
+#joueurs>.hors{opacity:.4;filter:grayscale(1)}.hors b{text-decoration:line-through}
+#joueurs b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.pt{width:14px;height:14px;border-radius:50%;flex:none;border:1.5px solid #0008}
+#info{display:flex;align-items:center;gap:10px;min-height:50px}
+#info p{flex:1;font-size:15px;line-height:1.25}
+#info button{flex:none}
+#main{display:flex;gap:8px;justify-content:center;align-items:flex-end;min-height:112px}
+.carte{flex:0 1 84px;height:106px;min-height:0;padding:6px 2px;border-radius:12px;background:#fff8ec;color:var(--nuit);border:0;border-bottom:7px solid var(--c);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;box-shadow:0 3px 8px #0006;transition:transform .15s}
+.carte .gros{font-size:38px;color:var(--c)}.carte small{font-size:13px;line-height:1.1;text-align:center;font-weight:800}
+.carte.choix{transform:translateY(-8px);outline:4px solid var(--accent)}
+.carte.non{opacity:.45}
+.carte.mini:disabled{opacity:1}.carte.mini{flex:none;width:40px;height:48px;border-radius:8px;border-bottom-width:4px;padding:0}.carte.mini .gros{font-size:20px}.carte.mini small{display:none}
+#jok{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+#jok button{min-width:48px;padding:4px 8px;background:#fff8ec;color:var(--nuit);font-weight:800}
+.siege{display:flex;align-items:center;gap:10px;width:100%;text-align:left;min-height:54px}
+.siege.vide{background:none;border:2px dashed #7a5180;color:var(--doux)}
+.equipe{display:grid;gap:8px}
+#code{font-size:58px;letter-spacing:.08em;text-align:center}
+dialog{border:0;border-radius:20px;background:var(--fond2);color:var(--ink);max-width:440px;width:calc(100% - 28px);max-height:86%;overflow:auto;padding:20px}
+dialog button:not(.fort){background:#6b4172}dialog::backdrop{background:#150818cc}
+dialog ul{padding-left:20px;margin:8px 0;display:grid;gap:7px}
+#toast{position:fixed;left:16px;right:16px;bottom:130px;margin:auto;max-width:400px;background:#fff8ec;color:var(--nuit);padding:12px 16px;border-radius:14px;text-align:center;font-weight:800;z-index:9;box-shadow:0 6px 24px #0008}
+a.bouton{display:grid;place-items:center;min-height:46px;border-radius:14px;background:var(--fond2);color:inherit;text-decoration:none;text-align:center;padding:8px}
+.pion{transition:transform .13s linear}
+.cible{animation:bat 1s infinite alternate}@keyframes bat{from{opacity:.55}to{opacity:1}}
+.titre{text-align:center}#vitrine{max-width:300px;width:78%;margin:0 auto}#sieges{display:grid;gap:18px}
+#plateau.actif{cursor:pointer}
+@media (hover:hover){button:not(:disabled):hover,a.bouton:hover{filter:brightness(1.12)}.carte:not(:disabled):not(.non):not(.choix):hover{transform:translateY(-5px);filter:none}}
+/* Tablette en portrait : même disposition que le téléphone, en plus grand */
+@media (min-width:700px){
+  .col{max-width:560px;gap:20px;padding-block:32px}#vitrine{max-width:380px}
+  #jeu{max-width:920px;padding:16px 20px 20px;gap:12px}
+  #joueurs{gap:8px}#joueurs>div{font-size:18px;padding:9px 14px;border-radius:14px;gap:10px}.pt{width:18px;height:18px}
+  #info p{font-size:20px}#info button{min-height:54px}
+  #main{min-height:166px;gap:14px}.carte{flex-basis:124px;height:158px;border-radius:16px}.carte .gros{font-size:58px}.carte small{font-size:17px}
+  .carte.mini{width:52px;height:62px}.carte.mini .gros{font-size:26px}
+  #jok{gap:10px}#jok button{min-width:62px;min-height:54px;font-size:20px}
+  dialog{max-width:540px;padding:28px}
+}
+/* Écran en paysage (iPad, PC, téléphone couché) : plateau à gauche, commandes à droite */
+@media (orientation:landscape) and (min-width:640px){
+  #jeu{max-width:1500px;display:grid;grid-template-columns:minmax(0,1fr) clamp(300px,34vw,480px);grid-template-rows:1fr auto auto auto auto 1fr;column-gap:clamp(12px,2.5vw,40px);row-gap:clamp(6px,2.2vh,22px);padding:clamp(6px,2vh,20px) clamp(10px,2vw,32px)}
+  #jeu .cadre{grid-area:1/1/-1/2;min-height:0;position:relative}#plateau{position:absolute;inset:0}
+  #joueurs{grid-area:2/2}#info{grid-area:3/2}#jok{grid-area:4/2}#main{grid-area:5/2;gap:10px}
+  #joueurs>div{font-size:clamp(14px,1.4vw,17px);padding-inline:9px;gap:7px}
+  .carte{flex-basis:112px;height:clamp(84px,20vh,150px)}.carte .gros{font-size:clamp(28px,6vh,54px)}.carte small{font-size:clamp(13px,1.3vw,16px)}
+  #main{min-height:calc(clamp(84px,20vh,150px) + 8px)}
+  .carte.mini{height:52px;width:44px}.carte.mini .gros{font-size:22px}
+  #toast{bottom:20px}
+  #accueil{max-width:1080px;min-height:100%;grid-template-columns:1.15fr 1fr;grid-template-rows:1fr repeat(5,auto) 1fr;column-gap:clamp(24px,5vw,72px);align-content:center}
+  #accueil>*{grid-column:2}#accueil .titre{grid-row:2}#zoneNom{grid-row:3}#zoneRejoindre{grid-row:4}#zoneCreer{grid-row:5}#accueil>button{grid-row:6}#accueil #vitrine{grid-area:1/1/-1/2;align-self:center;width:100%;max-width:min(100%,82vh)}#jok:not([hidden]){display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}#jok button{min-width:0;padding:2px}
+  #salon{max-width:980px;min-height:100%;align-content:center}#sieges{grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}#salon>button{width:100%;max-width:460px;justify-self:center}#salon>.doux{text-align:center}
+  #invite{width:100%;max-width:460px;justify-self:center}
+}
+@media (orientation:landscape) and (min-width:640px) and (max-height:480px){
+  #joueurs{gap:4px}#joueurs>div{padding:2px 5px;gap:4px;font-size:13px}.pt{width:11px;height:11px}.col{padding-block:12px;gap:10px}#accueil h1{font-size:34px}#info{min-height:46px}#info p{font-size:15px}#info button{min-height:44px}#jok{gap:4px}#jok button{min-height:34px;font-size:15px;padding:2px}
+  .carte small{line-height:1}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<main id="accueil" class="col" hidden>
+  <div class="titre"><h1>Pieu !</h1><p class="doux">La course de pions aux cartes, en équipes</p></div>
+  <div id="vitrine"></div>
+  <div id="zoneNom"><label for="nom">Ton prénom</label><input id="nom" maxlength="14" autocomplete="given-name"></div>
+  <div id="zoneRejoindre"><label for="codeSaisi">Rejoindre avec un code</label>
+    <div style="display:grid;grid-template-columns:1fr auto;gap:10px"><input id="codeSaisi" maxlength="4" autocapitalize="characters" autocomplete="off" placeholder="4 lettres"><button id="bRejoindre" class="fort">Rejoindre</button></div></div>
+  <div id="zoneCreer"><p style="margin-bottom:6px">Créer une partie</p>
+    <div class="duo"><button data-n="4" class="fort">4 joueurs</button><button data-n="6" class="fort">6 joueurs</button></div></div>
+  <button data-regles>Règles du jeu</button>
+</main>
+
+<main id="salon" class="col" hidden>
+  <div id="invite"><p style="text-align:center" class="doux">Code de la partie</p><div id="code" class="gros"></div>
+    <div class="duo"><button id="bCopier">Copier le lien</button><a class="bouton" id="lienWa" target="_blank" rel="noopener">Envoyer par WhatsApp</a></div></div>
+  <p class="doux">Touche une place libre pour changer d'équipe. L'ordinateur prendra les places restées libres.</p>
+  <div id="sieges"></div>
+  <button id="bLancer" class="fort">Lancer la partie</button>
+  <p id="attente" class="doux" style="text-align:center">Le créateur de la partie va la lancer.</p>
+  <button data-quitter>Quitter</button>
+</main>
+
+<main id="jeu" hidden>
+  <div id="joueurs"></div>
+  <div class="cadre"><svg id="plateau" viewBox="-184 -184 368 368" role="img" aria-label="Plateau de jeu"></svg></div>
+  <div id="info"></div>
+  <div id="jok" hidden></div>
+  <div id="main"></div>
+</main>
+
+<dialog id="menu"><h2>Partie <span id="mCode"></span></h2><div id="mListe" style="display:grid;gap:8px;margin:14px 0"></div>
+  <div style="display:grid;gap:8px"><button data-regles>Règles du jeu</button><button data-quitter>Quitter la partie</button><button data-fermer class="fort">Reprendre</button></div></dialog>
+
+<dialog id="regles"><h2>Règles du jeu</h2>
+  <p style="margin-top:10px">Avec ton partenaire, assis en face, rentrez vos 8 pions dans vos camps d'arrivée avant les autres.</p>
+  <ul>
+    <li><b>Chaque manche</b> : 4 cartes chacun, dont une à échanger avec ton partenaire.</li>
+    <li><b>Sortir</b> : il faut un 1, un 10 ou le joker.</li>
+    <li><b>Le pieu</b> : un pion qui vient de sortir est intouchable et bloque tout le monde tant qu'il ne bouge pas.</li>
+    <li><b>Manger</b> : finir sur un pion le renvoie à son camp, même le tien ou celui de ton partenaire.</li>
+    <li><b>4</b> : recule de 4 cases. Pratique juste après la sortie, pour rentrer sans faire le tour.</li>
+    <li><b>7</b> : 7 pas à partager entre tes pions. Tout pion croisé est mangé.</li>
+    <li><b>Échange</b> : permute un de tes pions avec un autre sur la piste, sauf le pieu d'un autre joueur.</li>
+    <li><b>Rentrer</b> : il faut tomber juste sur une des 4 cases. À l'intérieur, on ne dépasse pas.</li>
+    <li><b>Jouer est obligatoire</b>, même à ton désavantage. Sans coup possible, tu jettes une carte.</li>
+    <li><b>Hors jeu</b> : à ton tour, si tu n'as aucun pion sur la piste ni carte pour jouer, tu jettes toute ta main et tu attends la prochaine distribution.</li>
+    <li><b>Tes 4 pions sont rentrés ?</b> Dès la manche suivante, tu joues ceux de ton partenaire.</li>
+  </ul>
+  <p class="doux">Les cases cerclées marquent chaque quart du chemin entre deux départs : elles aident à compter 4 par 4.</p>
+  <button data-fermer class="fort" style="width:100%;margin-top:14px">Fermer</button></dialog>
+
+<dialog id="fin"><h2 id="fTitre"></h2><p id="fTexte" style="margin:10px 0 16px"></p>
+  <div style="display:grid;gap:8px"><button id="bRevanche" class="fort">Nouvelle partie, mêmes joueurs</button><button data-fermer>Voir le plateau</button><button data-quitter>Quitter</button></div></dialog>
+<div id="toast" role="status" hidden></div>
+
+<script>
+var DEPART = <?!= depart ?>;
+<?!= moteur ?>
+</script>
+<script>
+{
+const M = creerMoteur(), $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const TEINTE = {jaune:'#ffd21f', vert:'#1f9d55', rouge:'#e02f3a', bleu:'#2272e0', noir:'#2b2730', blanc:'#fffdf8'};
+const CARTE = v => v === 99 ? ['★','joker','#8a3fb0'] : v === 0 ? ['⇄','échange','#c22c54'] : v === 4 ? ['−4','recule','#7b3fa0']
+  : v === 7 ? ['7','à partager','#c22c54'] : v === 1 || v === 10 ? [v,'sors ou avance','#1c62c4'] : [v,'avance','#a85a08'];
+const attendre = ms => new Promise(r => setTimeout(r, ms));
+let ident = null, vue = null, aff = null, anime = false, busy = false, sel = null, dernier = null, geo = null, finVue = false;
+
+/* ---------- Échanges avec le serveur ---------- */
+const appel = (action, d) => new Promise((ok, ko) =>
+  google.script.run.withSuccessHandler(ok).withFailureHandler(ko).api(action, d || {}));
+const garder = x => { ident = x; try { x ? localStorage.setItem('pieu', JSON.stringify(x)) : localStorage.removeItem('pieu'); } catch (e) {} };
+let tToast;
+function dire(t) { $('toast').textContent = t; $('toast').hidden = false; clearTimeout(tToast); tToast = setTimeout(() => $('toast').hidden = true, 3200); }
+async function agir(action, d) {
+  if (busy) return null;
+  busy = true;
+  try {
+    const r = await appel(action, Object.assign({}, ident, d));
+    if (r.err) { dire(r.err); if (r.perdu && ident) { garder(null); vue = null; montrer(); } return null; }
+    if (r.jeton) garder({code: r.vue.code, jeton: r.jeton});
+    if (r.vue) recevoir(r.vue);
+    return r;
+  } catch (e) { dire('Connexion perdue, réessaie.'); return null; }
+  finally { busy = false; if (vue && !anime) montrer(); }
+}
+async function sonder() {
+  if (ident && !busy && !document.hidden) {
+    const qui = ident;
+    try {
+      const r = await appel('etat', Object.assign({v: vue ? vue.v : -1}, ident));
+      if (qui === ident && !busy) {
+        if (r.vue) recevoir(r.vue);
+        else if (r.perdu) { garder(null); vue = null; dire(r.err); montrer(); }
+      }
+    } catch (e) {}
+  }
+  const monTour = vue && vue.phase === 'jeu' && vue.tour === vue.moi;
+  setTimeout(sonder, monTour ? 5000 : 1600);
+}
+
+/* ---------- Animation des coups reçus ---------- */
+function recevoir(v) {
+  if (vue && v.code === vue.code && v.v < vue.v) return;
+  vue = v; if (v.phase !== 'fin') finVue = false;
+  if (!anime) derouler();
+}
+async function derouler() {
+  anime = true;
+  try {
+    while (vue) {
+      if (vue.phase === 'salon') { aff = null; dernier = null; break; }
+      const ev = vue.evts;
+      if (!aff || aff.code !== vue.code || aff.k > vue.k || (ev.length && ev[0].k > aff.k + 1)) {
+        aff = {code: vue.code, k: vue.k, st: M.copie(vue.st), hors: vue.hors, manche: vue.manche}; dernier = ev[ev.length - 1] || null; break;
+      }
+      const e = ev.find(x => x.k === aff.k + 1);
+      if (!e) { aff.st = M.copie(vue.st); aff.hors = vue.hors; aff.manche = vue.manche; break; }
+      montrer(); await rejouer(e); await attendre(e.m.t === 'j' ? (e.s === vue.moi ? 2200 : 1000) : e.s === vue.moi ? 150 : 550);
+    }
+  } finally { anime = false; }
+  montrer();
+}
+async function rejouer(e) {
+  aff.k = e.k; dernier = e; info();
+  if (e.m.t === 'j') { aff.hors = aff.hors.map((h, s) => h || s === e.s); main(); return joueurs(); }
+  if (e.m.t === 'x') return;
+  const v = e.as === undefined ? M.valeur(e.id) : e.as, r = M.appliquer(aff.st, e.c, v, e.m);
+  if (!r) return;
+  for (const im of r.images) { pions(im); await attendre(e.m.t === 'm' || e.m.t === '7' ? 130 : 280); }
+}
+
+/* ---------- Plateau : étoile de n branches, ma couleur en bas ---------- */
+function geometrie(n, moi) {
+  const S = Math.PI / n, Re = 168, Ri = n === 4 ? 100 : 92, a1 = n === 4 ? .27 : .23, a2 = n === 4 ? .25 : .215;
+  const pol = (r, a) => [r * Math.cos(a), r * Math.sin(a)], pts = [];
+  for (let j = 0; j <= 20; j++) pts.push([Ri, a1 * j / 20]);
+  for (let j = 1; j <= 20; j++) pts.push([Ri + (Re - Ri) * j / 20, a1 + (a2 - a1) * j / 20]);
+  for (let j = 1; j <= 20; j++) pts.push([Re, a2 + (S - a2) * j / 20]);
+  const cum = [0];
+  for (let j = 1; j < pts.length; j++) { const p = pol(...pts[j]), q = pol(...pts[j - 1]); cum.push(cum[j - 1] + Math.hypot(p[0] - q[0], p[1] - q[1])); }
+  const demi = [], L = cum[60];
+  for (let k = 0; k <= 8; k++) {
+    let j = 1; while (j < 60 && cum[j] < L * k / 8) j++;
+    const f = (L * k / 8 - cum[j - 1]) / (cum[j] - cum[j - 1]);
+    demi.push([pts[j - 1][0] + f * (pts[j][0] - pts[j - 1][0]), pts[j - 1][1] + f * (pts[j][1] - pts[j - 1][1])]);
+  }
+  const piste = [], arr = [], camp = [], axe = c => Math.PI / 2 + (c - moi) * 2 * S;
+  for (let c = 0; c < n; c++) {
+    for (let k = 0; k < 16; k++) { const q = k <= 8 ? demi[k] : demi[16 - k]; piste.push(pol(q[0], axe(c) + (k <= 8 ? q[1] : 2 * S - q[1]))); }
+    arr.push([1, 2, 3, 4].map(k => pol(Ri - 6 - k * (n === 4 ? 17.5 : 16), axe(c))));
+    const m = pol(n === 4 ? 145 : 140, axe(c));
+    camp.push([0, 1, 2, 3].map(k => { const o = pol(n === 4 ? 13 : 11, axe(c) + Math.PI / 4 + k * Math.PI / 2); return [m[0] + o[0], m[1] + o[1]]; }));
+    camp[c].centre = m;
+  }
+  return {n, moi, piste, arr, camp, r: n === 4 ? 7.6 : 6.4};
+}
+function fond(g) {
+  const col = M.COULEURS[g.n], f = x => x.toFixed(1);
+  let s = '<circle r="182" fill="#c99a5f"/><circle r="179" fill="#e9c48f"/>';
+  s += '<path d="M' + g.piste.map(p => p.map(f)).join('L') + 'Z" fill="#f3d8ad" stroke="#d3a468" stroke-width="' + (g.r * 2.5) + '" stroke-linejoin="round"/>';
+  for (let c = 0; c < g.n; c++) {
+    const t = TEINTE[col[c]], m = g.camp[c].centre, a = g.arr[c], d = g.piste[16 * c];
+    s += `<path d="M${m.map(f)}L${a[0].map(f)}" stroke="${t}" stroke-width="5"/><path d="M${a[0].map(f)}L${a[3].map(f)}" stroke="#7a4f2a" stroke-width="${g.r * 2.3 + 2}" stroke-linecap="round"/><path d="M${a[0].map(f)}L${a[3].map(f)}" stroke="${t}" stroke-width="${g.r * 2.3}" stroke-linecap="round"/>`;
+    s += `<circle cx="${f(m[0])}" cy="${f(m[1])}" r="${g.n === 4 ? 27 : 22}" fill="${t}" stroke="#7a4f2a"/><circle cx="${f(m[0])}" cy="${f(m[1])}" r="${g.n === 4 ? 23 : 19}" fill="#8d5f36"/>`;
+    s += a.map(p => `<circle cx="${f(p[0])}" cy="${f(p[1])}" r="${g.r - 1}" fill="#8d5f36"/>`).join('');
+    s += `<circle cx="${f(d[0])}" cy="${f(d[1])}" r="${g.r + 2}" fill="#8d5f36" stroke="#3a1d3f" stroke-width="5.5"/><circle cx="${f(d[0])}" cy="${f(d[1])}" r="${g.r + 2}" fill="none" stroke="${t}" stroke-width="3.5"/>`;
+  }
+  s += g.piste.map((p, k) => k % 16 ? `<circle cx="${f(p[0])}" cy="${f(p[1])}" r="${k % 4 ? g.r - 1 : g.r}" fill="#a87443" ${k % 4 ? '' : 'stroke="#3a1d3f" stroke-width="2"'}/>` : '').join('');
+  return s;
+}
+function dessinPion(t, r) {
+  const o = t === TEINTE.noir ? '#fff' : '#241127';
+  return `<g class="p"><ellipse cx="1.5" cy="2.5" rx="${r}" ry="${r}" fill="#0005"/><circle r="${r}" fill="${t}" stroke="${o}" stroke-width="1.4"/><circle cx="${-r * .3}" cy="${-r * .35}" r="${r * .32}" fill="#fff" opacity=".6"/></g>
+  <g class="pieu" style="display:none"><path d="${Array.from({length: 16}, (_, k) => { const R = k % 2 ? r * 1.05 : r * 1.6, a = k * Math.PI / 8; return (k ? 'L' : 'M') + (R * Math.cos(a)).toFixed(1) + ' ' + (R * Math.sin(a)).toFixed(1); }).join('')}Z" fill="${t}" stroke="${o}" stroke-width="1.4" stroke-linejoin="round"/><circle r="${r * .5}" fill="${o}"/></g>`;
+}
+function lieu(g, c, i, p) { return p < 0 ? g.camp[c][i] : p >= 100 ? g.arr[c][p - 100] : g.piste[p]; }
+function plateau() {
+  if (geo && geo.n === vue.n && geo.moi === vue.moi) return;
+  geo = geometrie(vue.n, vue.moi);
+  $('plateau').innerHTML = fond(geo) + '<g id="cibles1"></g>' +
+    M.COULEURS[geo.n].map((nom, c) => [0, 1, 2, 3].map(i => `<g class="pion" id="p${c}_${i}">${dessinPion(TEINTE[nom], geo.r + .8)}</g>`).join('')).join('') + '<g id="cibles2"></g>';
+}
+function pions(st) {
+  for (let c = 0; c < geo.n; c++) for (let i = 0; i < 4; i++) {
+    const q = lieu(geo, c, i, st.pos[c][i]), e = $('p' + c + '_' + i), pieu = st.pieu[c] === i;
+    e.style.transform = `translate(${q[0].toFixed(1)}px,${q[1].toFixed(1)}px)`;
+    e.querySelector('.p').style.display = pieu ? 'none' : ''; e.querySelector('.pieu').style.display = pieu ? 'inline' : 'none';
+  }
+}
+
+/* ---------- Choix d'un coup ---------- */
+const aMoi = () => vue && !anime && !busy && vue.phase === 'jeu' && vue.tour === vue.moi;
+const etatSel = () => sel && sel.st ? sel.st : aff.st;
+/* Coups du choix en cours, sous la forme {i, to, m}. Pour le 7, recalculés après chaque segment. */
+function options() {
+  if (!sel || sel.v === undefined) return [];
+  const c = vue.couleur;
+  if (sel.v !== 7) return M.coups(aff.st, c, sel.v).map(m => ({i: m.i, to: m.to, m}));
+  return [0, 1, 2, 3].flatMap(i => M.arrivees7(sel.st, c, i, sel.reste).map(a => ({i, to: a.to, d: a.d})));
+}
+function choisirValeur(v) {
+  sel.v = v; sel.i = null;
+  if (v === 7) { sel.st = M.copie(aff.st); sel.reste = 7; sel.q = []; } else sel.st = null;
+  autoPion(); montrer();
+}
+function autoPion() { const is = [...new Set(options().map(o => o.i))]; sel.i = is.length === 1 ? is[0] : null; }
+function toucherCarte(id) {
+  if (vue.phase === 'echange' && vue.don === null) { sel = sel && sel.id === id ? null : {id}; return montrer(); }
+  if (!aMoi()) return;
+  if (sel && sel.id === id) { sel = null; return montrer(); }
+  const c = vue.couleur, v = M.valeur(id);
+  if (!M.uneJouable(aff.st, c, vue.main)) { sel = {id, jeter: true}; return montrer(); }
+  if (!M.coups(aff.st, c, v).length) { sel = null; montrer(); return dire('Cette carte ne peut pas être jouée maintenant.'); }
+  sel = {id};
+  if (v === 99) montrer(); else choisirValeur(v);
+}
+function toucherPlateau(ev) {
+  if (!aMoi() || !sel || sel.v === undefined) return;
+  const m = $('plateau').getScreenCTM().inverse(), x = ev.clientX * m.a + m.e, y = ev.clientY * m.d + m.f, c = vue.couleur, st = etatSel(), ops = options(), cand = [];
+  if (sel.i !== null) ops.filter(o => o.i === sel.i).forEach(o => cand.push([lieu(geo, c, 0, o.to), 0, o]));
+  [...new Set(ops.map(o => o.i))].forEach(i => { if (i !== sel.i) cand.push([lieu(geo, c, i, st.pos[c][i]), 3, null, i]); });
+  let best = null, dm = 26;
+  cand.forEach(q => { const d = Math.hypot(q[0][0] - x, q[0][1] - y) + q[1]; if (d < dm) { dm = d; best = q; } });
+  if (!best) return;
+  if (!best[2]) { sel.i = best[3]; return montrer(); }
+  const o = best[2];
+  if (sel.v !== 7) return envoyer(o.m);
+  M.segment7(sel.st, c, o.i, o.to, sel.reste).forEach(q => M.poser(sel.st, c, o.i, q));
+  sel.q.push([o.i, o.to]); sel.reste -= o.d;
+  if (!sel.reste) return envoyer({t: '7', q: sel.q});
+  if (!options().some(z => z.i === sel.i)) autoPion();
+  montrer();
+}
+function envoyer(m) {
+  m = Object.assign({}, m, {id: sel.id});
+  if (M.valeur(sel.id) === 99 && m.t !== 'x') m.as = sel.v;
+  /* Le coup s'anime tout de suite, sans attendre la réponse du serveur. */
+  const e = {k: aff.k + 1, s: vue.moi, c: vue.couleur, id: sel.id, m};
+  if (m.as !== undefined) e.as = m.as;
+  const avant = M.copie(aff.st), deja = !!sel.st;
+  sel = null; vue.main = vue.main.filter(x => x !== e.id);
+  const envoi = agir('jouer', {m});
+  anime = true;
+  (async () => {
+    if (deja) { M.appliquer(aff.st, e.c, 7, m); aff.k = e.k; dernier = e; } else await rejouer(e);
+    montrer();
+    const r = await envoi;
+    if (!r) { aff = {code: aff.code, k: e.k - 1, st: avant, hors: aff.hors, manche: aff.manche}; vue.main = vue.main.concat(e.id); }
+    anime = false; derouler();
+  })();
+}
+
+/* ---------- Affichage ---------- */
+const htmlCarte = (id, cl, att) => { const [n, t, c] = CARTE(M.valeur(id)); return `<button class="carte ${cl || ''}" style="--c:${c}" ${att || ''}><span class="gros">${n}</span><small>${t}</small></button>`; };
+const nomDe = s => s === vue.moi ? 'Toi' : vue.joueurs[s].nom;
+function montrer() {
+  const ecran = !vue ? (ident ? '' : 'accueil') : vue.phase === 'salon' ? 'salon' : 'jeu';
+  ['accueil', 'salon', 'jeu'].forEach(e => $(e).hidden = e !== ecran);
+  if (ecran !== 'jeu') ['menu', 'fin'].forEach(d => $(d).open && $(d).close());
+  if (ecran === 'salon') salon();
+  if (ecran !== 'jeu' || !aff) return;
+  plateau(); pions(etatSel()); joueurs(); info(); cibles(); main();
+  if (vue.phase === 'fin' && !anime && !finVue) {
+    finVue = true; const eq = vue.gagnant, g = vue.moi % (vue.n / 2) === eq;
+    $('fTitre').textContent = g ? 'Victoire !' : 'Perdu, de peu';
+    $('fTexte').textContent = vue.joueurs[eq].nom + ' et ' + vue.joueurs[eq + vue.n / 2].nom + ' ont rentré leurs 8 pions.';
+    $('bRevanche').hidden = !vue.hote; $('fin').showModal();
+  }
+}
+function salon() {
+  const n = vue.n, col = M.COULEURS[n], lien = DEPART.url + '?p=' + vue.code;
+  $('invite').hidden = !!DEPART.essai;
+  $('code').textContent = vue.code;
+  $('lienWa').href = 'https:/' + '/wa.me/?text=' + encodeURIComponent('On joue à Pieu ! Code ' + vue.code + ' : ' + lien);
+  $('sieges').innerHTML = Array.from({length: n / 2}, (_, e) => `<div class="equipe"><h2 style="font-size:20px">Équipe ${col[e]} et ${col[e + n / 2]}</h2>` + [e, e + n / 2].map(s => {
+    const j = vue.joueurs[s], pt = `<span class="pt" style="background:${TEINTE[col[s]]}"></span>`;
+    return j ? `<div class="siege" style="background:var(--fond2);border-radius:14px;padding:0 18px">${pt}<b>${esc(j.nom)}${s === vue.moi ? ' (toi)' : ''}</b></div>` : `<button class="siege vide" data-s="${s}">${pt}Place libre</button>`;
+  }).join('') + '</div>').join('');
+  $('bLancer').hidden = !vue.hote; $('attente').hidden = vue.hote;
+}
+function joueurs() {
+  const n = vue.n, col = M.COULEURS[n], h = n / 2;
+  $('joueurs').style.gridTemplateColumns = `repeat(${h},minmax(0,1fr))`;
+  $('joueurs').innerHTML = Array.from({length: h}, (_, e) => [e, e + h]).flat().map(s => {
+    const j = vue.joueurs[s], r = aff.st.pos[s].filter(p => p >= 100).length, act = vue.phase === 'jeu' && !anime ? vue.tour === s : vue.phase === 'echange' && !anime && !j.donne;
+    return `<div class="${aff.hors[s] ? 'hors' : act ? 'actif' : ''}"><span class="pt" style="background:${TEINTE[col[s]]}"></span><b>${esc(nomDe(s))}</b><span aria-label="${r} pions rentrés sur 4${aff.hors[s] ? ', hors jeu' : ''}">${r}/4</span></div>`;
+  }).join('');
+}
+function phrase(e) {
+  const v = e.as === undefined ? M.valeur(e.id) : e.as, toi = e.s === vue.moi, q = toi ? 'Tu ' : vue.joueurs[e.s].nom + ' ', x = (a, b) => q + (toi ? a : b);
+  if (e.m.t === 'x') return x('jettes', 'jette') + ' une carte';
+  if (e.m.t === 'j') return x('n\'as', 'n\'a') + ' plus de pion en piste : ' + e.m.n + (e.m.n > 1 ? ' cartes jetées' : ' carte jetée');
+  if (e.m.t === 's') return x('sors', 'sort') + ' un pion';
+  if (e.m.t === 'p') return x('permutes', 'permute') + ' deux pions';
+  if (v === 7) return x('joues', 'joue') + ' 7 pas';
+  return x(v === 4 ? 'recules' : 'avances', v === 4 ? 'recule' : 'avance') + ' de ' + v;
+}
+function info() {
+  let t = '', b = '';
+  const p = vue.joueurs[M.partenaire(vue.n, vue.moi)].nom, pour = vue.couleur !== vue.moi ? ' (pions de ' + p + ')' : '';
+  if (anime || busy) t = dernier ? phrase(dernier) : '';
+  else if (vue.phase === 'echange') {
+    if (vue.don !== null) t = 'Carte donnée. On attend ' + vue.joueurs.filter(j => !j.donne).map(j => j.nom).join(', ') + '.';
+    else { t = 'Choisis la carte à donner à ' + p + '.'; if (sel) b = '<button class="fort" id="bDonner">Donner</button>'; }
+  } else if (vue.phase === 'fin') { t = 'Partie terminée.'; b = '<button class="fort" id="bFin">Résultat</button>'; }
+  else if (vue.tour !== vue.moi) t = (dernier ? phrase(dernier) + '. ' : '') + 'Au tour de ' + vue.joueurs[vue.tour].nom + '.';
+  else if (!sel) t = M.uneJouable(aff.st, vue.couleur, vue.main) ? 'À toi : choisis une carte' + pour + '.' : 'Aucun coup possible : choisis une carte à jeter.';
+  else if (sel.jeter) { t = 'Jeter cette carte ?'; b = '<button class="fort" id="bJeter">Jeter</button>'; }
+  else if (sel.v === undefined) t = 'Quelle carte le joker remplace-t-il ?';
+  else {
+    t = sel.i === null ? 'Touche le pion à jouer' + pour + '.' : sel.v === 0 ? 'Touche le pion à échanger.' : 'Touche la case d\'arrivée.';
+    if (sel.v === 7) { t = 'Encore ' + sel.reste + ' pas. ' + t; if (sel.q.length) b = '<button id="bAnnuler">Annuler</button>'; }
+  }
+  $('info').innerHTML = (dernier ? htmlCarte(dernier.id, 'mini', 'disabled aria-label="Dernière carte jouée"') : '') + `<p aria-live="polite">${esc(t)}</p>${b}<button id="bMenu" aria-label="Menu" style="padding:0;width:46px;font-size:22px">≡</button>`;
+}
+function cibles() {
+  let a = '', z = '';
+  if (aMoi() && sel && sel.v !== undefined) {
+    const c = vue.couleur, st = etatSel(), ops = options(), r = geo.r;
+    [...new Set(ops.map(o => o.i))].forEach(i => { const q = lieu(geo, c, i, st.pos[c][i]); a += `<circle class="cible" cx="${q[0]}" cy="${q[1]}" r="${r + (i === sel.i ? 8 : 6)}" fill="${i === sel.i ? '#fff' : '#ff8a5c'}"/>`; });
+    if (sel.i !== null) ops.filter(o => o.i === sel.i).forEach(o => { const q = lieu(geo, c, 0, o.to); z += `<circle class="cible" cx="${q[0]}" cy="${q[1]}" r="${r + 3}" fill="none" stroke="#fff" stroke-width="6"/><circle cx="${q[0]}" cy="${q[1]}" r="${r + 3}" fill="none" stroke="#d6336c" stroke-width="3"/>`; if (sel.v === 7) z += `<text x="${q[0]}" y="${q[1] + 4}" text-anchor="middle" font-size="11" font-weight="800" fill="#fff" stroke="#241127" stroke-width="3" paint-order="stroke">${o.d}</text>`; });
+  }
+  $('plateau').classList.toggle('actif', !!a); $('cibles1').innerHTML = a; $('cibles2').innerHTML = z;
+}
+function main() {
+  const jok = aMoi() && sel && M.valeur(sel.id) === 99 && !sel.jeter && !(sel.q && sel.q.length);
+  $('jok').hidden = !jok;
+  if (jok) $('jok').innerHTML = M.VAL.filter(v => M.coups(aff.st, vue.couleur, v).length).map(v => `<button data-v="${v}" ${sel.v === v ? 'style="outline:3px solid #ff8a5c"' : ''}>${CARTE(v)[0]}</button>`).join('');
+  const tour = aMoi(), rien = tour && !M.uneJouable(aff.st, vue.couleur, vue.main);
+  $('main').innerHTML = (vue.manche === aff.manche ? vue.main : []).map(id => {
+    const non = id === vue.don || (tour && !rien && !M.coups(aff.st, vue.couleur, M.valeur(id)).length);
+    return htmlCarte(id, (sel && sel.id === id ? 'choix ' : '') + (non ? 'non' : ''), `data-id="${id}"`);
+  }).join('') || '<p class="doux" style="align-self:center">' + (aff.hors[vue.moi] ? 'Hors jeu jusqu\'à la prochaine distribution.' : 'Plus de carte pour cette manche.') + '</p>';
+}
+function menu() {
+  $('mCode').textContent = DEPART.essai ? 'd\'essai' : vue.code;
+  $('mListe').innerHTML = vue.hote ? vue.joueurs.map((j, s) => s === vue.moi || j.bot ? '' : `<button data-bot="${s}">Remplacer ${esc(j.nom)} par l'ordinateur</button>`).join('') : '';
+  $('menu').showModal();
+}
+
+/* ---------- Boutons ---------- */
+const leNom = () => { const n = $('nom').value.trim(); if (!n) { dire('Indique ton prénom.'); $('nom').focus(); } else try { localStorage.setItem('pieuNom', n); } catch (e) {} return n; };
+document.addEventListener('click', async ev => {
+  const b = ev.target.closest('button'); if (!b) return;
+  const d = b.dataset;
+  if (d.n) { const nom = leNom(); if (nom) agir('creer', {nom, n: +d.n}); }
+  else if (b.id === 'bRejoindre') { const nom = leNom(), code = $('codeSaisi').value.trim().toUpperCase(); if (nom) agir('rejoindre', {nom, code}); }
+  else if (d.s) agir('place', {s: +d.s});
+  else if (b.id === 'bLancer') agir('lancer');
+  else if (b.id === 'bCopier') { const l = DEPART.url + '?p=' + vue.code; try { await navigator.clipboard.writeText(l); dire('Lien copié.'); } catch (e) { dire('Copie refusée par le téléphone : dicte le code ' + vue.code + '.'); } }
+  else if (d.id) toucherCarte(+d.id);
+  else if (d.v) choisirValeur(+d.v);
+  else if (b.id === 'bDonner') { const id = sel.id; sel = null; agir('donner', {id}); }
+  else if (b.id === 'bJeter') envoyer({t: 'x'});
+  else if (b.id === 'bAnnuler') choisirValeur(7);
+  else if (b.id === 'bMenu') menu();
+  else if (b.id === 'bFin') $('fin').showModal();
+  else if (b.id === 'bRevanche') { $('fin').close(); agir('revanche'); }
+  else if (d.bot) { $('menu').close(); agir('bot', {s: +d.bot}); }
+  else if ('regles' in d) $('regles').showModal();
+  else if ('fermer' in d) b.closest('dialog').close();
+  else if ('quitter' in d) {
+    if (d.sur !== '1') { d.sur = '1'; const t = b.textContent; b.textContent = 'Confirmer : quitter'; setTimeout(() => { d.sur = ''; b.textContent = t; }, 3000); return; }
+    if (await agir('quitter')) { garder(null); vue = null; aff = null; sel = null; montrer(); }
+  }
+});
+$('plateau').addEventListener('click', toucherPlateau);
+
+/* ---------- Démarrage ---------- */
+{
+  const g = geometrie(6, 0), col = M.COULEURS[6];
+  const deco = [[0, 0, 100], [0, 1, 101], [1, 0, 22], [2, 0, 32], [3, 0, 55], [4, 0, 100], [5, 0, 86], [5, 1, 71], [3, 1, 12]];
+  $('vitrine').innerHTML = '<svg viewBox="-184 -184 368 368" aria-hidden="true">' + fond(g) + deco.map(([c, i, p]) => { const q = lieu(g, c, i, p); return `<g transform="translate(${q[0]},${q[1]})">${dessinPion(TEINTE[col[c]], g.r + 2)}</g>`; }).join('') + '</svg>';
+  try { $('nom').value = localStorage.getItem('pieuNom') || ''; ident = JSON.parse(localStorage.getItem('pieu')); } catch (e) {}
+  if (DEPART.code) { $('codeSaisi').value = DEPART.code; if (ident && ident.code !== DEPART.code) ident = null; }
+  if (DEPART.essai) { $('zoneRejoindre').hidden = true; if (!$('nom').value) $('nom').value = 'Moi'; }
+  montrer(); sonder();
+}
+}
+</script>
+</body>
+</html>
