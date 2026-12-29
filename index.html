@@ -15,7 +15,7 @@ h1{font-size:52px}h2{font-size:26px}p{margin:0}
 button,input{font:inherit;color:inherit}
 button{min-height:46px;border:0;border-radius:14px;padding:10px 18px;background:var(--fond2);cursor:pointer;touch-action:manipulation}
 button.fort{background:var(--accent);color:var(--nuit);font-weight:800;box-shadow:0 4px 0 #c25a33}
-button:disabled{opacity:.5}
+button:disabled{opacity:.5}button.pris{background:#fff8ec;color:var(--nuit);font-weight:800}
 :focus-visible{outline:3px solid #fff;outline-offset:2px}
 input{width:100%;min-height:48px;border-radius:14px;border:2px solid #7a5180;background:var(--nuit);padding:8px 14px}
 label{display:block;margin-bottom:6px}
@@ -41,10 +41,16 @@ label{display:block;margin-bottom:6px}
 #info p{flex:1;font-size:15px;line-height:1.25}
 #info button{flex:none}
 #main{display:flex;gap:8px;justify-content:center;align-items:flex-end;min-height:112px}
-.carte{flex:0 1 84px;height:106px;min-height:0;padding:6px 2px;border-radius:12px;background:#fff8ec;color:var(--nuit);border:0;border-bottom:7px solid var(--c);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;box-shadow:0 3px 8px #0006;transition:transform .15s}
+.carte{position:relative;flex:0 1 84px;height:106px;min-height:0;padding:6px 2px;border-radius:12px;background:#fff8ec;color:var(--nuit);border:0;border-bottom:7px solid var(--c);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;box-shadow:0 3px 8px #0006;transition:transform .15s}
 .carte .gros{font-size:38px;color:var(--c)}.carte small{font-size:13px;line-height:1.1;text-align:center;font-weight:800}
 .carte.choix{transform:translateY(-8px);outline:4px solid var(--accent)}
 .carte.non{opacity:.45}
+.carte.recue{outline:5px solid #ffe14a;transform:translateY(-10px);box-shadow:0 0 26px 8px #ffe14acc;z-index:1;animation:recue 1s ease-out}
+@keyframes recue{0%{transform:translateY(-46px);outline-color:#ffe14a00;box-shadow:0 0 0 0 #ffe14a00}25%,75%{transform:translateY(-10px);outline-color:#ffe14a;box-shadow:0 0 26px 8px #ffe14acc}100%{transform:none;outline-color:#ffe14a00;box-shadow:0 0 0 0 #ffe14a00}}
+.badge{position:absolute;top:-9px;right:-7px;width:32px;height:32px;border-radius:50%;background:var(--accent);border:2px solid var(--nuit);display:grid;place-items:center;opacity:0;transform:scale(.5);transition:opacity .15s,transform .15s;pointer-events:none}
+.badge.poubelle{background:#d6336c;color:#fff}.badge svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.carte.choix .badge,.carte:focus-visible .badge{opacity:1;transform:none}
+@media (hover:hover){.carte:hover .badge{opacity:1;transform:none}}
 .carte.mini:disabled{opacity:1}.carte.mini{flex:none;width:40px;height:48px;border-radius:8px;border-bottom-width:4px;padding:0}.carte.mini .gros{font-size:20px}.carte.mini small{display:none}
 #jok{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
 #jok button{min-width:48px;padding:4px 8px;background:#fff8ec;color:var(--nuit);font-weight:800}
@@ -87,7 +93,7 @@ a.bouton{display:grid;place-items:center;min-height:46px;border-radius:14px;back
   #accueil{max-width:1080px;min-height:100%;grid-template-columns:1.15fr 1fr;grid-template-rows:1fr repeat(5,auto) 1fr;column-gap:clamp(24px,5vw,72px);align-content:center}
   #accueil>*{grid-column:2}#accueil .titre{grid-row:2}#zoneNom{grid-row:3}#zoneRejoindre{grid-row:4}#zoneCreer{grid-row:5}#accueil>button{grid-row:6}#accueil #vitrine{grid-area:1/1/-1/2;align-self:center;width:100%;max-width:min(100%,82vh)}#jok:not([hidden]){display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}#jok button{min-width:0;padding:2px}
   #salon{max-width:980px;min-height:100%;align-content:center}#sieges{grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}#salon>button{width:100%;max-width:460px;justify-self:center}#salon>.doux{text-align:center}
-  #invite{width:100%;max-width:460px;justify-self:center}
+  #invite,#niveau{width:100%;max-width:460px;justify-self:center}
 }
 @media (orientation:landscape) and (min-width:640px) and (min-height:600px){
   #journal{grid-auto-flow:row;gap:4px;font-size:15px;min-height:0}#journal li{padding:5px 10px}
@@ -119,6 +125,8 @@ a.bouton{display:grid;place-items:center;min-height:46px;border-radius:14px;back
     <div class="duo"><button id="bCopier">Copier le lien</button><a class="bouton" id="lienWa" target="_blank" rel="noopener">Envoyer par WhatsApp</a></div></div>
   <p class="doux">Touche une place libre pour changer d'équipe. L'ordinateur prendra les places restées libres.</p>
   <div id="sieges"></div>
+  <div id="niveau"><p id="nivTitre" style="margin-bottom:6px">Niveau de l'ordinateur</p>
+    <div class="duo" role="group" aria-labelledby="nivTitre"><button id="nivN" data-niv="normal">Normal</button><button id="nivD" data-niv="difficile">Difficile</button></div></div>
   <button id="bLancer" class="fort">Lancer la partie</button>
   <p id="attente" class="doux" style="text-align:center">Le créateur de la partie va la lancer.</p>
   <button data-quitter>Quitter</button>
@@ -133,7 +141,7 @@ a.bouton{display:grid;place-items:center;min-height:46px;border-radius:14px;back
   <div id="main"></div>
 </main>
 
-<dialog id="menu"><h2>Partie <span id="mCode"></span></h2><div id="mListe" style="display:grid;gap:8px;margin:14px 0"></div>
+<dialog id="menu"><h2>Partie <span id="mCode"></span></h2><p id="mNiv" class="doux" style="margin-top:6px"></p><div id="mListe" style="display:grid;gap:8px;margin:14px 0"></div>
   <div style="display:grid;gap:8px"><button data-regles>Règles du jeu</button><button data-quitter>Quitter la partie</button><button data-fermer class="fort">Reprendre</button></div></dialog>
 
 <dialog id="regles"><h2>Règles du jeu</h2>
@@ -218,15 +226,25 @@ async function derouler() {
       if (vue.phase === 'salon') { aff = null; dernier = null; break; }
       const ev = vue.evts;
       if (!aff || aff.code !== vue.code || aff.k > vue.k || (ev.length && ev[0].k > aff.k + 1)) {
-        aff = {code: vue.code, k: vue.k, st: M.copie(vue.st), hors: vue.hors, manche: vue.manche, hist: ev.slice(-5)}; dernier = ev[ev.length - 1] || null; break;
+        aff = {code: vue.code, k: vue.k, st: M.copie(vue.st), hors: vue.hors, manche: vue.manche, hist: ev.slice(-5)}; dernier = ev[ev.length - 1] || null; retenir(); break;
+      }
+      /* Si la manche est déjà finie (main jetée d'office), la carte reçue est la dernière de la main jetée. */
+      const jetee = ev.find(x => x.k > aff.k && x.s === vue.moi && x.m.t === 'j' && x.m.n === 4);
+      const recu = vue.manche !== aff.manche ? (jetee ? jetee.id : null) : vue.phase === 'echange' ? null : vue.recu;
+      if (aff.mainE && recu !== null) {
+        /* L'échange vient d'avoir lieu : la carte reçue brille 1 seconde avant la suite. */
+        aff.flash = {id: recu, main: aff.mainE.filter(x => x !== aff.don).concat(recu)}; aff.mainE = null;
+        montrer(); await attendre(1000); aff.flash = null; main();
       }
       const e = ev.find(x => x.k === aff.k + 1);
-      if (!e) { aff.st = M.copie(vue.st); aff.hors = vue.hors; aff.manche = vue.manche; break; }
+      if (!e) { aff.st = M.copie(vue.st); aff.hors = vue.hors; aff.manche = vue.manche; retenir(); break; }
       montrer(); await rejouer(e); await attendre(e.m.t === 'j' ? (e.s === vue.moi ? 2200 : 1000) : e.s === vue.moi ? 150 : 550);
     }
   } finally { anime = false; }
   montrer();
 }
+/* Garde ma main d'avant l'échange, pour repérer ensuite la carte reçue. */
+function retenir() { aff.mainE = vue.phase === 'echange' ? vue.main.slice() : null; aff.don = vue.don; }
 async function rejouer(e) {
   aff.k = e.k; dernier = e; noter(e); info();
   if (e.m.t === 'j') { aff.hors = aff.hors.map((h, s) => h || s === e.s); main(); return joueurs(); }
@@ -361,7 +379,11 @@ function envoyer(m) {
 }
 
 /* ---------- Affichage ---------- */
-const htmlCarte = (id, cl, att) => { const [n, t, c] = CARTE(M.valeur(id)); return `<button class="carte ${cl || ''}" style="--c:${c}" ${att || ''}><span class="gros">${n}</span><small>${t}</small></button>`; };
+const BADGE = {
+  donner: '<span class="badge" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 20V4M5 11l7-7 7 7"/></svg></span>',
+  jeter: '<span class="badge poubelle" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg></span>'
+};
+const htmlCarte = (id, cl, att, badge) => { const [n, t, c] = CARTE(M.valeur(id)); return `<button class="carte ${cl || ''}" style="--c:${c}" ${att || ''}><span class="gros">${n}</span><small>${t}</small>${badge || ''}</button>`; };
 const nomDe = s => s === vue.moi ? 'Toi' : vue.joueurs[s].nom;
 function montrer() {
   const ecran = !vue ? (ident ? '' : 'accueil') : vue.phase === 'salon' ? 'salon' : 'jeu';
@@ -386,7 +408,9 @@ function salon() {
     const j = vue.joueurs[s], pt = `<span class="pt" style="background:${TEINTE[col[s]]}"></span>`;
     return j ? `<div class="siege" style="background:var(--fond2);border-radius:14px;padding:0 18px">${pt}<b>${esc(j.nom)}${s === vue.moi ? ' (toi)' : ''}</b></div>` : `<button class="siege vide" data-s="${s}">${pt}Place libre</button>`;
   }).join('') + '</div>').join('');
-  $('bLancer').hidden = !vue.hote; $('attente').hidden = vue.hote;
+  $('niveau').hidden = !vue.hote; $('bLancer').hidden = !vue.hote; $('attente').hidden = vue.hote;
+  [$('nivN'), $('nivD')].forEach(b => { const o = b.dataset.niv === vue.niveau; b.classList.toggle('pris', o); b.setAttribute('aria-pressed', o); });
+  $('attente').textContent = 'Ordinateur : niveau ' + vue.niveau + '. Le créateur de la partie va la lancer.';
 }
 function joueurs() {
   const n = vue.n, col = M.COULEURS[n], h = n / 2;
@@ -424,7 +448,8 @@ function journal() {
 function info() {
   let t = '', b = '';
   const p = vue.joueurs[M.partenaire(vue.n, vue.moi)].nom, pour = vue.couleur !== vue.moi ? ' (pions ' + de(p) + ')' : '';
-  if (anime || busy) t = dernier ? phrase(dernier) : '';
+  if (aff.flash) t = p + ' te donne une carte : ' + CARTE(M.valeur(aff.flash.id)).slice(0, 2).join(', ') + '.';
+  else if (anime || busy) t = dernier ? phrase(dernier) : '';
   else if (vue.phase === 'echange') {
     if (vue.don !== null) t = 'Carte donnée. On attend ' + vue.joueurs.filter(j => !j.donne).map(j => j.nom).join(', ') + '.';
     else { t = 'Choisis la carte à donner à ' + p + '.'; if (sel) b = '<button class="fort" id="bDonner">Donner</button>'; }
@@ -453,14 +478,15 @@ function main() {
   $('jok').hidden = !jok;
   if (jok) $('jok').innerHTML = M.VAL.filter(v => M.coups(aff.st, vue.couleur, v).length).map(v => `<button data-v="${v}" ${sel.v === v ? 'style="outline:3px solid #ff8a5c"' : ''}>${CARTE(v)[0]}</button>`).join('');
   const tour = aMoi(), rien = tour && !M.uneJouable(aff.st, vue.couleur, vue.main);
-  $('main').innerHTML = (vue.manche === aff.manche ? vue.main : []).map(id => {
+  const badge = rien ? BADGE.jeter : vue.phase === 'echange' && vue.don === null && !anime ? BADGE.donner : '';
+  $('main').innerHTML = (aff.flash ? aff.flash.main : vue.manche === aff.manche ? vue.main : []).map(id => {
     const non = id === vue.don || (tour && !rien && !M.coups(aff.st, vue.couleur, M.valeur(id)).length);
-    return htmlCarte(id, (sel && sel.id === id ? 'choix ' : '') + (non ? 'non' : ''), `data-id="${id}"`);
+    return htmlCarte(id, (sel && sel.id === id ? 'choix ' : '') + (non ? 'non' : '') + (aff.flash && aff.flash.id === id ? 'recue' : ''), `data-id="${id}"`, badge);
   }).join('') || '<p class="doux" style="align-self:center">' + (aff.hors[vue.moi] ? 'Hors jeu jusqu\'à la prochaine distribution.' : 'Plus de carte pour cette manche.') + '</p>';
 }
 function menu() {
   $('mCode').textContent = DEPART.essai ? 'd\'essai' : vue.code;
-  $('mListe').innerHTML = vue.hote ? vue.joueurs.map((j, s) => s === vue.moi || j.bot ? '' : `<button data-bot="${s}">Remplacer ${esc(j.nom)} par l'ordinateur</button>`).join('') : '';
+  $('mNiv').textContent = 'Ordinateur : niveau ' + vue.niveau; $('mListe').innerHTML = vue.hote ? vue.joueurs.map((j, s) => s === vue.moi || j.bot ? '' : `<button data-bot="${s}">Remplacer ${esc(j.nom)} par l'ordinateur</button>`).join('') : '';
   $('menu').showModal();
 }
 
@@ -471,12 +497,13 @@ document.addEventListener('click', async ev => {
   const d = b.dataset;
   if (d.n) { const nom = leNom(); if (nom) agir('creer', {nom, n: +d.n}); }
   else if (b.id === 'bRejoindre') { const nom = leNom(), code = $('codeSaisi').value.trim().toUpperCase(); if (nom) agir('rejoindre', {nom, code}); }
+  else if (d.niv) agir('niveau', {x: d.niv});
   else if (d.s) agir('place', {s: +d.s});
   else if (b.id === 'bLancer') agir('lancer');
   else if (b.id === 'bCopier') { const l = DEPART.url + '?p=' + vue.code; try { await navigator.clipboard.writeText(l); dire('Lien copié.'); } catch (e) { dire('Copie refusée par le téléphone : dicte le code ' + vue.code + '.'); } }
   else if (d.id) toucherCarte(+d.id);
   else if (d.v) choisirValeur(+d.v);
-  else if (b.id === 'bDonner') { const id = sel.id; sel = null; agir('donner', {id}); }
+  else if (b.id === 'bDonner') { const id = sel.id; sel = null; aff.don = id; agir('donner', {id}); }
   else if (b.id === 'bJeter') envoyer({t: 'x'});
   else if (b.id === 'bAnnuler') choisirValeur(7);
   else if (b.id === 'bMenu') menu();

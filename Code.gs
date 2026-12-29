@@ -165,7 +165,7 @@ function creerMoteur() {
     return { manges: manges, images: images };
   }
 
-  /* --- Joueur ordinateur --- */
+  /* --- Joueur ordinateur, niveau normal --- */
   function valeurPion(st, c, i) {
     var p = st.pos[c][i], T = 16 * st.n;
     if (p < 0) return 0;
@@ -217,7 +217,7 @@ function creerMoteur() {
 
   return { VAL: VAL, COULEURS: COULEURS, valeur: valeur, copie: copie, partenaire: partenaire, neuf: neuf, fini: fini,
     coups: coups, arrivees7: arrivees7, segment7: segment7, poser: poser, uneJouable: uneJouable, horsJeu: horsJeu, appliquer: appliquer,
-    choisir: choisir, donner: donner };
+    choisir: choisir, donner: donner, chemins: chemins, note: note, valeurPion: valeurPion };
 }
 
 var M = creerMoteur();
@@ -287,7 +287,7 @@ function vue_(g, d) {
   if (moi < 0) refus_('Tu ne fais plus partie de cette partie.', true);
   if (d.v === g.v) return { pareil: true };
   return { vue: {
-    code: g.code, v: g.v, n: g.n, phase: g.phase, moi: moi, hote: g.sieges[moi].jeton === g.hote, tour: g.tour, donneur: g.donneur,
+    code: g.code, v: g.v, n: g.n, niveau: g.niveau || 'normal', phase: g.phase, moi: moi, hote: g.sieges[moi].jeton === g.hote, tour: g.tour, donneur: g.donneur,
     joueurs: g.sieges.map(function (s, i) { return s && { nom: s.nom, bot: !!s.bot, cartes: g.mains[i].length, donne: g.dons[i] !== null, hote: s.jeton === g.hote }; }),
     main: g.mains[moi], don: g.dons[moi], recu: g.recus[moi], couleur: g.joue[moi], st: g.st, evts: g.evts, k: g.k, manche: g.manche, hors: g.hors || vides_(g.n, false), gagnant: g.gagnant
   } };
@@ -306,7 +306,7 @@ function agir_(action, d) {
     var n = d.n === 6 ? 6 : 4, nom = nom_(d.nom), pris = menage_(), code;
     do { code = ''; for (i = 0; i < 4; i++) code += 'ABCDEFGHJKLMNPRSTUVWXYZ'.charAt(Math.floor(Math.random() * 23)); } while (pris['g_' + code]);
     var jeton = Utilities.getUuid();
-    g = { code: code, v: 0, n: n, phase: 'salon', hote: jeton, sieges: vides_(n, null) };
+    g = { code: code, v: 0, n: n, phase: 'salon', niveau: 'normal', hote: jeton, sieges: vides_(n, null) };
     g.sieges[0] = { nom: nom, jeton: jeton };
     raz_(g); ecrire_(g);
     return { jeton: jeton, vue: vue_(g, { jeton: jeton }).vue };
@@ -337,6 +337,9 @@ function agir_(action, d) {
   if (action === 'place') {
     if (g.phase !== 'salon' || !(d.s >= 0 && d.s < g.n) || g.sieges[d.s]) refus_('Cette place est prise.');
     g.sieges[d.s] = g.sieges[moi]; g.sieges[moi] = null;
+  } else if (action === 'niveau') {
+    if (!hote || g.phase !== 'salon') refus_('Seul le créateur peut choisir le niveau.');
+    g.niveau = d.x === 'difficile' ? 'difficile' : 'normal';
   } else if (action === 'lancer') {
     if (!hote || g.phase !== 'salon') refus_('Seul le créateur peut lancer la partie.');
     var noms = ['Ada', 'Gus', 'Zoé', 'Max', 'Lou'], b = 0;
@@ -363,6 +366,144 @@ function agir_(action, d) {
   ordinateurs_(g);
   ecrire_(g);
   return action === 'quitter' ? { ok: true } : vue_(g, { jeton: d.jeton });
+}
+
+/* ---------- Ordinateur, niveau difficile ----------
+   Il ne voit que ce que verrait un joueur : sa main, le plateau, la défausse et le nombre de cartes de chacun.
+   En plus du niveau normal, il évalue le risque d'être mangé, prévoit la suite de sa main
+   et choisit la carte donnée selon ce qu'elle apporte à son partenaire. */
+var DUR = { danger: 0.8, suite: 0.6, pas: 0.85, sortie: 60, rentree: 25 };
+
+/* Nombre de cartes encore inconnues de ce joueur, par valeur. */
+function inconnues_(g, s) {
+  var n = {}, vues = {}, total = 0;
+  g.defausse.concat(g.mains[s]).forEach(function (id) { vues[id] = 1; });
+  for (var id = 0; id < 49; id++) if (!vues[id]) { var v = M.valeur(id); n[v] = (n[v] || 0) + 1; total++; }
+  return { n: n, total: total || 1 };
+}
+/* Perte moyenne à craindre : pour chaque pion de l'équipe, chance qu'un adversaire ait la carte pour le manger. */
+function danger_(g, st, s, c, inc) {
+  var perte = 0, co = M.partenaire(g.n, c), T = 16 * g.n;
+  [c, co].forEach(function (d) {
+    for (var i = 0; i < 4; i++) {
+      var p = st.pos[d][i];
+      if (p < 0 || p >= 100 || st.pieu[d] === i) continue;
+      var sauf = 1;
+      for (var a = 0; a < g.n; a++) {
+        if (a === s || a === M.partenaire(g.n, s)) continue;
+        var k = g.mains[a].length || 1.5, ca = g.joue[a], bon = {};
+        for (var j = 0; j < 4; j++) {
+          var q = st.pos[ca][j];
+          if (q >= 100) continue;
+          if (q < 0) { if (p === 16 * ca && st.pieu[ca] < 0) bon[1] = bon[10] = 1; continue; }
+          var e = (p - q + T) % T;
+          if (e === T - 4) { bon[4] = 1; continue; }
+          if (e > 12) continue;
+          var libre = true;
+          for (var b = 0; b < g.n; b++) if (st.pieu[b] >= 0) { var f = (16 * b - q + T) % T; if (f > 0 && f <= e) libre = false; }
+          if (!libre) continue;
+          if (e <= 7) bon[7] = 1;
+          if (e !== 4 && e !== 11 && e !== 7) bon[e] = 1;
+        }
+        var m = 0;
+        for (var v in bon) m += inc.n[v] || 0;
+        if (m) sauf *= Math.pow(1 - Math.min(0.95, (m + (inc.n[99] || 0)) / inc.total), k);
+      }
+      perte += (1 - sauf) * M.valeurPion(st, d, i) * (d === c ? 1 : 0.9);
+    }
+  });
+  return perte;
+}
+/* Plateaux possibles après avoir joué la valeur v : les meilleurs selon juger(), au plus max. */
+function issues_(st, c, v, max, juger) {
+  var res = [];
+  if (v === 7) {
+    var vus = {};
+    (function va(t, reste, q) {
+      var cle = reste + ':' + t.pos[c] + ':' + t.pieu[c] + ':' + (reste ? '' : t.pos);
+      if (vus[cle]) return; vus[cle] = 1;
+      if (!reste) { res.push({ st: t, m: { t: '7', q: q } }); return; }
+      for (var i = 0; i < 4; i++) M.chemins(t, c, i, 1).forEach(function (ch) {
+        var u = M.copie(t); M.poser(u, c, i, ch[0]); va(u, reste - 1, q.concat([[i, ch[0]]]));
+      });
+    })(st, 7, []);
+  } else M.coups(st, c, v).forEach(function (m) { var t = M.copie(st); M.appliquer(t, c, v, m); res.push({ st: t, m: m }); });
+  res.forEach(function (x) { x.x = juger(x.st); });
+  return res.sort(function (a, b) { return b.x - a.x; }).slice(0, max);
+}
+/* Ce que la suite de la main peut encore rapporter, en jouant chaque carte à son tour. */
+var memoSuite = {};
+function suite_(st, c, main, prof) {
+  if (!main.length || !prof) return 0;
+  var cle = st.pos + '|' + st.pieu + '|' + c + '|' + prof + '|' + main.map(M.valeur).sort();
+  if (!(cle in memoSuite)) memoSuite[cle] = calculerSuite_(st, c, main, prof);
+  return memoSuite[cle];
+}
+/* Les deux meilleures issues d'une carte, gardées en mémoire le temps d'une décision. */
+function suites1_(st, c, v) {
+  var cle = 'c' + v + '|' + st.pos + '|' + st.pieu + '|' + c;
+  if (!memoSuite[cle]) memoSuite[cle] = issues_(st, c, v, 2, function (t) { return M.note(t, c); });
+  return memoSuite[cle];
+}
+function calculerSuite_(st, c, main, prof) {
+  var base = M.note(st, c), best = null, vues = {};
+  main.forEach(function (id, k) {
+    var v = M.valeur(id);
+    if (vues[v]) return; vues[v] = 1;
+    var reste = main.slice(0, k).concat(main.slice(k + 1));
+    (v === 99 ? [1, 4, 7, 8, 12, 0] : [v]).forEach(function (w) {
+      suites1_(st, c, w).slice(0, prof > 1 ? 2 : 1).forEach(function (o) {
+        var x = o.x - base + DUR.pas * suite_(o.st, c, reste, prof - 1);
+        if (best === null || x > best) best = x;
+      });
+    });
+  });
+  if (best !== null) return best;
+  return M.horsJeu(st, c, main) ? 0 : DUR.pas * suite_(st, c, main.slice(1), prof - 1);
+}
+function choisirDur_(g, s) {
+  memoSuite = {};
+  var c = g.joue[s], main = g.mains[s], inc = inconnues_(g, s), best = null, vues = {};
+  var juger = function (t) { return M.note(t, c) - DUR.danger * danger_(g, t, s, c, inc); };
+  main.forEach(function (id, k) {
+    var v = M.valeur(id), reste = main.slice(0, k).concat(main.slice(k + 1));
+    if (vues[v]) return; vues[v] = 1;
+    (v === 99 ? M.VAL : [v]).forEach(function (w) {
+      issues_(g.st, c, w, 5, juger).forEach(function (o) {
+        var x = o.x + DUR.suite * suite_(o.st, c, reste, 3);
+        if (!best || x > best.x) { o.m.id = id; if (v === 99) o.m.as = w; best = { x: x, m: o.m }; }
+      });
+    });
+  });
+  if (best) return best.m;
+  /* Rien de jouable : jeter la carte dont la main a le moins besoin. */
+  var jet = main.map(function (id, k) {
+    var v = M.valeur(id), rare = v === 99 ? 9 : v === 1 || v === 10 ? 6 : v === 7 ? 5 : v === 4 || v === 0 ? 4 : v === 12 ? 0 : 1;
+    return { id: id, x: rare };
+  }).sort(function (a, b) { return a.x - b.x; });
+  return { t: 'x', id: jet[0].id };
+}
+/* Carte à donner : ce qu'elle apporte au partenaire, moins ce qu'elle coûte à ma main. */
+function donnerDur_(g, s) {
+  memoSuite = {};
+  var c = g.joue[s], co = g.joue[M.partenaire(g.n, s)], main = g.mains[s], best = null, avant = M.note(g.st, co);
+  var enPiste = g.st.pos[co].some(function (p) { return p >= 0 && p < 100; }), camp = g.st.pos[co].indexOf(-1) >= 0;
+  var complet = suite_(g.st, c, main, 4);
+  main.forEach(function (id, k) {
+    var v = M.valeur(id), gain = 0, apres = g.st;
+    (v === 99 ? M.VAL : [v]).forEach(function (w) {
+      issues_(g.st, co, w, 6, function (t) { return M.note(t, co); }).forEach(function (o) {
+        /* La carte fait tomber un pion du partenaire juste dans son camp d'arrivée. */
+        var rentre = g.st.pos[co].filter(function (p) { return p >= 100; }).length < o.st.pos[co].filter(function (p) { return p >= 100; }).length;
+        var y = o.x - avant + (rentre ? DUR.rentree : 0);
+        if (y > gain) { gain = y; apres = rentre ? o.st : g.st; }
+      });
+    });
+    if (!enPiste && camp && (v === 1 || v === 10 || v === 99)) gain += DUR.sortie;
+    var x = gain - (complet - suite_(apres, c, main.slice(0, k).concat(main.slice(k + 1)), 3));
+    if (!best || x > best.x) best = { x: x, id: id };
+  });
+  return best.id;
 }
 
 function raz_(g) {
@@ -431,14 +572,14 @@ function tour_(g, s) {
 }
 /* Fait jouer les places tenues par l'ordinateur jusqu'au prochain humain. */
 function ordinateurs_(g) {
-  var humain = g.sieges.some(function (s) { return s && !s.bot; });
+  var dur = g.niveau === 'difficile', humain = g.sieges.some(function (s) { return s && !s.bot; });
   for (var garde = 0; humain && garde < 60; garde++) {
     if (g.phase === 'echange') {
-      for (var i = 0; i < g.n; i++) if (g.sieges[i].bot && g.dons[i] === null) g.dons[i] = M.donner(g.mains[i]);
+      for (var i = 0; i < g.n; i++) if (g.sieges[i].bot && g.dons[i] === null) g.dons[i] = dur ? donnerDur_(g, i) : M.donner(g.mains[i]);
       if (g.dons.indexOf(null) >= 0) return;
       echanger_(g);
     } else if (g.phase === 'jeu' && g.sieges[g.tour].bot) {
-      jouer_(g, g.tour, M.choisir(g.st, g.joue[g.tour], g.mains[g.tour]));
+      jouer_(g, g.tour, dur ? choisirDur_(g, g.tour) : M.choisir(g.st, g.joue[g.tour], g.mains[g.tour]));
     } else return;
   }
 }

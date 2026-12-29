@@ -3,7 +3,7 @@
 Jeu de course de pions aux cartes, en ligne, à 4 ou 6 joueurs par équipes de 2. Chacun joue sur son téléphone, sa tablette ou son ordinateur, sans installation ni compte.
 
 - Une partie se rejoint avec un lien ou un code à 4 lettres.
-- L'ordinateur prend les places libres.
+- L'ordinateur prend les places libres, au niveau normal ou difficile.
 - Un joueur déconnecté retrouve sa place avec le même code et le même prénom.
 
 Les règles complètes sont dans [REGLES.md](REGLES.md).
