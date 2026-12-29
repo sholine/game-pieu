@@ -181,8 +181,12 @@ const attendre = ms => new Promise(r => setTimeout(r, ms));
 let ident = null, vue = null, aff = null, anime = false, busy = false, sel = null, dernier = null, geo = null, finVue = false;
 
 /* ---------- Échanges avec le serveur ---------- */
-const appel = (action, d) => new Promise((ok, ko) =>
+/* DEPART.serveur : jeu hébergé sur son propre serveur ; sinon Google Apps Script. */
+const appel = (action, d) => DEPART.serveur
+  ? fetch('/api', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify([action, d || {}])}).then(r => r.json())
+  : new Promise((ok, ko) =>
   google.script.run.withSuccessHandler(ok).withFailureHandler(ko).api(action, d || {}));
+const lienPartie = () => DEPART.serveur ? location.origin + '/' + vue.code : DEPART.url + '?p=' + vue.code;
 const garder = x => { ident = x; try { x ? localStorage.setItem('pieu', JSON.stringify(x)) : localStorage.removeItem('pieu'); } catch (e) {} };
 let tToast;
 function dire(t) { $('toast').textContent = t; $('toast').hidden = false; clearTimeout(tToast); tToast = setTimeout(() => $('toast').hidden = true, 3200); }
@@ -199,18 +203,22 @@ async function agir(action, d) {
   finally { busy = false; if (vue && !anime) montrer(); }
 }
 async function sonder() {
+  let rate = false;
   if (ident && !busy && !document.hidden) {
     const qui = ident;
     try {
       const r = await appel('etat', Object.assign({v: vue ? vue.v : -1}, ident));
       if (qui === ident && !busy) {
-        if (r.vue) recevoir(r.vue);
+        if (r.vue) { if (!vue || r.vue.code !== vue.code || r.vue.v > vue.v) recevoir(r.vue); }
+        else if (r.err && !r.perdu) rate = true;
         else if (r.perdu) { garder(null); vue = null; dire(r.err); montrer(); }
       }
-    } catch (e) {}
+    } catch (e) { rate = true; }
+    /* Sur son propre serveur, la réponse arrive dès qu'il y a du nouveau : on redemande aussitôt. */
+    if (DEPART.serveur) return setTimeout(sonder, rate ? 4000 : 50);
   }
   const monTour = vue && vue.phase === 'jeu' && vue.tour === vue.moi;
-  setTimeout(sonder, monTour ? 5000 : 1600);
+  setTimeout(sonder, DEPART.serveur ? 300 : monTour ? 5000 : 1600);
 }
 
 /* ---------- Animation des coups reçus ---------- */
@@ -400,7 +408,7 @@ function montrer() {
   }
 }
 function salon() {
-  const n = vue.n, col = M.COULEURS[n], lien = DEPART.url + '?p=' + vue.code;
+  const n = vue.n, col = M.COULEURS[n], lien = lienPartie();
   $('invite').hidden = !!DEPART.essai;
   $('code').textContent = vue.code;
   $('lienWa').href = 'https:/' + '/wa.me/?text=' + encodeURIComponent('On joue à Pieu ! Code ' + vue.code + ' : ' + lien);
@@ -500,7 +508,7 @@ document.addEventListener('click', async ev => {
   else if (d.niv) agir('niveau', {x: d.niv});
   else if (d.s) agir('place', {s: +d.s});
   else if (b.id === 'bLancer') agir('lancer');
-  else if (b.id === 'bCopier') { const l = DEPART.url + '?p=' + vue.code; try { await navigator.clipboard.writeText(l); dire('Lien copié.'); } catch (e) { dire('Copie refusée par le téléphone : dicte le code ' + vue.code + '.'); } }
+  else if (b.id === 'bCopier') { const l = lienPartie(); try { await navigator.clipboard.writeText(l); dire('Lien copié.'); } catch (e) { dire('Copie refusée par le téléphone : dicte le code ' + vue.code + '.'); } }
   else if (d.id) toucherCarte(+d.id);
   else if (d.v) choisirValeur(+d.v);
   else if (b.id === 'bDonner') { const id = sel.id; sel = null; aff.don = id; agir('donner', {id}); }
