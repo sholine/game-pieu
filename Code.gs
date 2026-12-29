@@ -402,7 +402,9 @@ function jouer_(g, s, m) {
     e.m = { t: 'x' };
   } else {
     if (v === 99) { v = m.as; if (M.VAL.indexOf(v) < 0) refus_('Choisis la valeur du joker.'); e.as = v; }
-    if (!M.appliquer(g.st, c, v, m)) refus_('Ce coup n\'est pas permis.');
+    var res = M.appliquer(g.st, c, v, m);
+    if (!res) refus_('Ce coup n\'est pas permis.');
+    if (res.manges.length) e.mg = res.manges.map(function (o) { return o[0]; });
     e.m = { t: m.t };
     ['i', 'to', 'c2', 'i2', 'q'].forEach(function (k) { if (m[k] !== undefined) e.m[k] = m[k]; });
   }

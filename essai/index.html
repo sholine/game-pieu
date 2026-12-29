@@ -33,6 +33,11 @@ label{display:block;margin-bottom:6px}
 #joueurs>.hors{opacity:.4;filter:grayscale(1)}.hors b{text-decoration:line-through}
 #joueurs b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
 .pt{width:14px;height:14px;border-radius:50%;flex:none;border:1.5px solid #0008}
+#journal{list-style:none;margin:0;padding:0;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:5px;min-height:44px;font-size:13px;line-height:1.25}
+#journal li{background:var(--nuit);border-radius:9px;padding:4px 6px;border:1.5px solid transparent}#journal li:last-child{border-color:#a873ad}
+#journal b,#journal .court{display:flex;align-items:center;gap:4px;white-space:nowrap;overflow:hidden}#journal .pt{width:10px;height:10px;border-color:#fff9}
+#journal .long{display:none}#journal .mange{color:var(--accent);font-weight:800}
+@media (max-height:700px){#jeu:has(#jok:not([hidden])) #journal{display:none}}
 #info{display:flex;align-items:center;gap:10px;min-height:50px}
 #info p{flex:1;font-size:15px;line-height:1.25}
 #info button{flex:none}
@@ -63,6 +68,7 @@ a.bouton{display:grid;place-items:center;min-height:46px;border-radius:14px;back
   .col{max-width:560px;gap:20px;padding-block:32px}#vitrine{max-width:380px}
   #jeu{max-width:920px;padding:16px 20px 20px;gap:12px}
   #joueurs{gap:8px}#joueurs>div{font-size:18px;padding:9px 14px;border-radius:14px;gap:10px}.pt{width:18px;height:18px}
+  #journal{font-size:16px;gap:8px}#journal li{padding:7px 10px;border-radius:12px}#journal .pt{width:13px;height:13px}
   #info p{font-size:20px}#info button{min-height:54px}
   #main{min-height:166px;gap:14px}.carte{flex-basis:124px;height:158px;border-radius:16px}.carte .gros{font-size:58px}.carte small{font-size:17px}
   .carte.mini{width:52px;height:62px}.carte.mini .gros{font-size:26px}
@@ -71,9 +77,9 @@ a.bouton{display:grid;place-items:center;min-height:46px;border-radius:14px;back
 }
 /* Écran en paysage (iPad, PC, téléphone couché) : plateau à gauche, commandes à droite */
 @media (orientation:landscape) and (min-width:640px){
-  #jeu{max-width:1500px;display:grid;grid-template-columns:minmax(0,1fr) clamp(300px,34vw,480px);grid-template-rows:1fr auto auto auto auto 1fr;column-gap:clamp(12px,2.5vw,40px);row-gap:clamp(6px,2.2vh,22px);padding:clamp(6px,2vh,20px) clamp(10px,2vw,32px)}
+  #jeu{max-width:1500px;display:grid;grid-template-columns:minmax(0,1fr) clamp(300px,34vw,480px);grid-template-rows:1fr repeat(5,auto) 1fr;column-gap:clamp(12px,2.5vw,40px);row-gap:clamp(6px,2.2vh,22px);padding:clamp(6px,2vh,20px) clamp(10px,2vw,32px)}
   #jeu .cadre{grid-area:1/1/-1/2;min-height:0;position:relative}#plateau{position:absolute;inset:0}
-  #joueurs{grid-area:2/2}#info{grid-area:3/2}#jok{grid-area:4/2}#main{grid-area:5/2;gap:10px}
+  #joueurs{grid-area:2/2}#journal{grid-area:3/2}#info{grid-area:4/2}#jok{grid-area:5/2}#main{grid-area:6/2;gap:10px}
   #joueurs>div{font-size:clamp(14px,1.4vw,17px);padding-inline:9px;gap:7px}
   .carte{flex-basis:112px;height:clamp(84px,20vh,150px)}.carte .gros{font-size:clamp(28px,6vh,54px)}.carte small{font-size:clamp(13px,1.3vw,16px)}
   #main{min-height:calc(clamp(84px,20vh,150px) + 8px)}
@@ -84,7 +90,12 @@ a.bouton{display:grid;place-items:center;min-height:46px;border-radius:14px;back
   #salon{max-width:980px;min-height:100%;align-content:center}#sieges{grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}#salon>button{width:100%;max-width:460px;justify-self:center}#salon>.doux{text-align:center}
   #invite{width:100%;max-width:460px;justify-self:center}
 }
+@media (orientation:landscape) and (min-width:640px) and (min-height:600px){
+  #journal{grid-auto-flow:row;gap:4px;font-size:15px;min-height:0}#journal li{padding:5px 10px}
+  #journal .court,#journal b{display:none}#journal .long{display:flex;align-items:center;gap:8px}
+}
 @media (orientation:landscape) and (min-width:640px) and (max-height:480px){
+  #journal{font-size:12px;gap:3px;min-height:38px}#journal li{padding:2px 4px}#journal .pt{width:8px;height:8px}
   #joueurs{gap:4px}#joueurs>div{padding:2px 5px;gap:4px;font-size:13px}.pt{width:11px;height:11px}.col{padding-block:12px;gap:10px}#accueil h1{font-size:34px}#info{min-height:46px}#info p{font-size:15px}#info button{min-height:44px}#jok{gap:4px}#jok button{min-height:34px;font-size:15px;padding:2px}
   .carte small{line-height:1}
 }
@@ -117,6 +128,7 @@ a.bouton{display:grid;place-items:center;min-height:46px;border-radius:14px;back
 <main id="jeu" hidden>
   <div id="joueurs"></div>
   <div class="cadre"><svg id="plateau" viewBox="-184 -184 368 368" role="img" aria-label="Plateau de jeu"></svg></div>
+  <ol id="journal" aria-label="Derniers mouvements"></ol>
   <div id="info"></div>
   <div id="jok" hidden></div>
   <div id="main"></div>
@@ -545,7 +557,9 @@ function jouer_(g, s, m) {
     e.m = { t: 'x' };
   } else {
     if (v === 99) { v = m.as; if (M.VAL.indexOf(v) < 0) refus_('Choisis la valeur du joker.'); e.as = v; }
-    if (!M.appliquer(g.st, c, v, m)) refus_('Ce coup n\'est pas permis.');
+    var res = M.appliquer(g.st, c, v, m);
+    if (!res) refus_('Ce coup n\'est pas permis.');
+    if (res.manges.length) e.mg = res.manges.map(function (o) { return o[0]; });
     e.m = { t: m.t };
     ['i', 'to', 'c2', 'i2', 'q'].forEach(function (k) { if (m[k] !== undefined) e.m[k] = m[k]; });
   }
@@ -645,7 +659,7 @@ async function derouler() {
       if (vue.phase === 'salon') { aff = null; dernier = null; break; }
       const ev = vue.evts;
       if (!aff || aff.code !== vue.code || aff.k > vue.k || (ev.length && ev[0].k > aff.k + 1)) {
-        aff = {code: vue.code, k: vue.k, st: M.copie(vue.st), hors: vue.hors, manche: vue.manche}; dernier = ev[ev.length - 1] || null; break;
+        aff = {code: vue.code, k: vue.k, st: M.copie(vue.st), hors: vue.hors, manche: vue.manche, hist: ev.slice(-5)}; dernier = ev[ev.length - 1] || null; break;
       }
       const e = ev.find(x => x.k === aff.k + 1);
       if (!e) { aff.st = M.copie(vue.st); aff.hors = vue.hors; aff.manche = vue.manche; break; }
@@ -655,13 +669,16 @@ async function derouler() {
   montrer();
 }
 async function rejouer(e) {
-  aff.k = e.k; dernier = e; info();
+  aff.k = e.k; dernier = e; noter(e); info();
   if (e.m.t === 'j') { aff.hors = aff.hors.map((h, s) => h || s === e.s); main(); return joueurs(); }
   if (e.m.t === 'x') return;
   const v = e.as === undefined ? M.valeur(e.id) : e.as, r = M.appliquer(aff.st, e.c, v, e.m);
   if (!r) return;
+  if (r.manges.length) e.mg = r.manges.map(o => o[0]);
   for (const im of r.images) { pions(im); await attendre(e.m.t === 'm' || e.m.t === '7' ? 130 : 280); }
+  journal();
 }
+function noter(e) { aff.hist = aff.hist.concat(e).slice(-5); journal(); }
 
 /* ---------- Plateau : étoile de n branches, ma couleur en bas ---------- */
 function geometrie(n, moi) {
@@ -771,15 +788,15 @@ function envoyer(m) {
   /* Le coup s'anime tout de suite, sans attendre la réponse du serveur. */
   const e = {k: aff.k + 1, s: vue.moi, c: vue.couleur, id: sel.id, m};
   if (m.as !== undefined) e.as = m.as;
-  const avant = M.copie(aff.st), deja = !!sel.st;
+  const avant = M.copie(aff.st), hist = aff.hist, deja = !!sel.st;
   sel = null; vue.main = vue.main.filter(x => x !== e.id);
   const envoi = agir('jouer', {m});
   anime = true;
   (async () => {
-    if (deja) { M.appliquer(aff.st, e.c, 7, m); aff.k = e.k; dernier = e; } else await rejouer(e);
+    if (deja) { const r7 = M.appliquer(aff.st, e.c, 7, m); if (r7 && r7.manges.length) e.mg = r7.manges.map(o => o[0]); aff.k = e.k; dernier = e; noter(e); } else await rejouer(e);
     montrer();
     const r = await envoi;
-    if (!r) { aff = {code: aff.code, k: e.k - 1, st: avant, hors: aff.hors, manche: aff.manche}; vue.main = vue.main.concat(e.id); }
+    if (!r) { aff = {code: aff.code, k: e.k - 1, st: avant, hors: aff.hors, manche: aff.manche, hist}; dernier = hist[hist.length - 1] || null; vue.main = vue.main.concat(e.id); }
     anime = false; derouler();
   })();
 }
@@ -793,7 +810,7 @@ function montrer() {
   if (ecran !== 'jeu') ['menu', 'fin'].forEach(d => $(d).open && $(d).close());
   if (ecran === 'salon') salon();
   if (ecran !== 'jeu' || !aff) return;
-  plateau(); pions(etatSel()); joueurs(); info(); cibles(); main();
+  plateau(); pions(etatSel()); joueurs(); journal(); info(); cibles(); main();
   if (vue.phase === 'fin' && !anime && !finVue) {
     finVue = true; const eq = vue.gagnant, g = vue.moi % (vue.n / 2) === eq;
     $('fTitre').textContent = g ? 'Victoire !' : 'Perdu, de peu';
@@ -820,24 +837,40 @@ function joueurs() {
     return `<div class="${aff.hors[s] ? 'hors' : act ? 'actif' : ''}"><span class="pt" style="background:${TEINTE[col[s]]}"></span><b>${esc(nomDe(s))}</b><span aria-label="${r} pions rentrés sur 4${aff.hors[s] ? ', hors jeu' : ''}">${r}/4</span></div>`;
   }).join('');
 }
+const de = nom => (/^[aeiouàâéèêëîïôù]/i.test(nom) ? 'd\'' : 'de ') + nom;
 function phrase(e) {
   const v = e.as === undefined ? M.valeur(e.id) : e.as, toi = e.s === vue.moi, q = toi ? 'Tu ' : vue.joueurs[e.s].nom + ' ', x = (a, b) => q + (toi ? a : b);
   if (e.m.t === 'x') return x('jettes', 'jette') + ' une carte';
   if (e.m.t === 'j') return x('n\'as', 'n\'a') + ' plus de pion en piste : ' + e.m.n + (e.m.n > 1 ? ' cartes jetées' : ' carte jetée');
   if (e.m.t === 's') return x('sors', 'sort') + ' un pion';
-  if (e.m.t === 'p') return x('permutes', 'permute') + ' deux pions';
+  if (e.m.t === 'p') return x('permutes', 'permute') + (e.m.c2 === e.c ? ' deux pions ' + (toi ? 'à toi' : 'à lui') : ' avec ' + (e.m.c2 === vue.moi ? 'un de tes pions' : 'un pion ' + de(vue.joueurs[e.m.c2].nom)));
   if (v === 7) return x('joues', 'joue') + ' 7 pas';
   return x(v === 4 ? 'recules' : 'avances', v === 4 ? 'recule' : 'avance') + ' de ' + v;
 }
+function mange(e) {
+  if (!e.mg) return '';
+  const noms = [...new Set(e.mg)].map(c => c === vue.moi ? 'toi' : vue.joueurs[c].nom);
+  if (e.mg.length > 1) return ' et mange'.concat(e.s === vue.moi ? 's ' : ' ') + e.mg.length + ' pions (' + noms.join(', ') + ')';
+  return (e.s === vue.moi ? ' et manges ' : ' et mange ') + (e.mg[0] === vue.moi ? 'un de tes pions' : 'un pion ' + de(noms[0]));
+}
+/* Les derniers mouvements : autant que d'autres joueurs (3 à quatre, 5 à six). */
+function journal() {
+  const col = M.COULEURS[vue.n], pt = c => `<span class="pt" style="background:${TEINTE[col[c]]}"></span>`;
+  $('journal').innerHTML = aff.hist.slice(1 - vue.n).map(e => {
+    const v = e.as === undefined ? M.valeur(e.id) : e.as, t = e.m.t, n = CARTE(v)[0];
+    const court = t === 'j' ? 'hors jeu' : t === 'x' ? 'jette ' + CARTE(M.valeur(e.id))[0] : t === 's' ? 'sort (' + n + ')' : t === 'p' ? '⇄ ' + pt(e.m.c2) : t === '7' ? '7' : v === 4 ? n : '+' + n;
+    return `<li aria-label="${esc(phrase(e) + mange(e))}"><b>${pt(e.s)}${esc(nomDe(e.s))}</b><span class="court">${court}${e.mg ? ' <span class="mange">✕</span>' + [...new Set(e.mg)].map(pt).join('') : ''}</span><span class="long">${pt(e.s)}<span>${esc(phrase(e))}<span class="mange">${esc(mange(e))}</span></span></span></li>`;
+  }).join('');
+}
 function info() {
   let t = '', b = '';
-  const p = vue.joueurs[M.partenaire(vue.n, vue.moi)].nom, pour = vue.couleur !== vue.moi ? ' (pions de ' + p + ')' : '';
+  const p = vue.joueurs[M.partenaire(vue.n, vue.moi)].nom, pour = vue.couleur !== vue.moi ? ' (pions ' + de(p) + ')' : '';
   if (anime || busy) t = dernier ? phrase(dernier) : '';
   else if (vue.phase === 'echange') {
     if (vue.don !== null) t = 'Carte donnée. On attend ' + vue.joueurs.filter(j => !j.donne).map(j => j.nom).join(', ') + '.';
     else { t = 'Choisis la carte à donner à ' + p + '.'; if (sel) b = '<button class="fort" id="bDonner">Donner</button>'; }
   } else if (vue.phase === 'fin') { t = 'Partie terminée.'; b = '<button class="fort" id="bFin">Résultat</button>'; }
-  else if (vue.tour !== vue.moi) t = (dernier ? phrase(dernier) + '. ' : '') + 'Au tour de ' + vue.joueurs[vue.tour].nom + '.';
+  else if (vue.tour !== vue.moi) t = 'Au tour ' + de(vue.joueurs[vue.tour].nom) + '.';
   else if (!sel) t = M.uneJouable(aff.st, vue.couleur, vue.main) ? 'À toi : choisis une carte' + pour + '.' : 'Aucun coup possible : choisis une carte à jeter.';
   else if (sel.jeter) { t = 'Jeter cette carte ?'; b = '<button class="fort" id="bJeter">Jeter</button>'; }
   else if (sel.v === undefined) t = 'Quelle carte le joker remplace-t-il ?';
